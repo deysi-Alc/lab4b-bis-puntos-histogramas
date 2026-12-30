@@ -4,42 +4,43 @@
 
 ## Resumen ejecutivo
 
-*Escribe 3–4 líneas: cómo se distribuyen las ventas del piloto, qué diferencia hay entre laborables y fines de semana y qué debería saber gerencia antes de escalar el formato.*
+La venta diaria de una tienda tiene **mediana de USD 1,731.50** y media de USD 1,868.33. El histograma general tiene **dos picos porque mezcla dos grupos**: laborables (mediana USD 1,573.50) y fines de semana (mediana USD 2,470.50; USD 897 más). Antes de escalar el formato, gerencia debe planificar ambos tipos de día por separado y revisar los días atípicos.
 
 ## 1. Datos y verificación
 
 | Verificación | Resultado |
 |---|---|
-| Registros totales | |
-| Tiendas | |
-| Días por tienda | |
-| Días laborables | |
-| Días de fin de semana | |
-| Valores faltantes | |
+| Registros totales |120|
+| Tiendas | 4 |
+| Días por tienda |30|
+| Días laborables |80|
+| Días de fin de semana |40|
+| Valores faltantes |0|
 
-*Verifica en voz alta: 4 tiendas × 30 días = 120; 80 laborables + 40 de fin de semana = 120. Escribe 1–2 líneas: ¿qué permite comparar que todas las tiendas tengan la misma cobertura?*
+El período va del 24/10 al 22/11/2026. Como todas las tiendas tienen los mismos 30 días, sus distribuciones se comparan sin sesgo de cobertura ni de calendario.
 
 ## 2. Tabla resumen
 
 ### Por tienda
 
-| Tienda | n | Media (USD) | Mediana (USD) | Desv. est. (USD) | Mín. (USD) | Máx. (USD) |
+| Tienda | n | Media | Mediana | Desv. est. | Mín. | Máx. |
 |---|---:|---:|---:|---:|---:|---:|
-| | | | | | | |
-| | | | | | | |
-| | | | | | | |
-| | | | | | | |
+| Samborondón | 30 | 2,115.33 | 1,858.00 | 547.47 | 1,566 | 3,781 |
+| Cumbayá | 30 | 1,999.33 | 1,780.00 | 456.50 | 1,445 | 2,738 |
+| El Inca | 30 | 1,788.97 | 1,589.50 | 440.37 | 1,274 | 2,558 |
+| El Batán | 30 | 1,569.70 | 1,482.00 | 503.36 | 320 | 2,472 |
+ 
 
 ### Por tipo de día
 
-| Tipo de día | n | Media (USD) | Mediana (USD) | Desv. est. (USD) | Mín. (USD) | Máx. (USD) |
+| Tipo de día | n | Media | Mediana | Desv. est. | Mín. | Máx. |
 |---|---:|---:|---:|---:|---:|---:|
-| Laborable | | | | | | |
-| Fin de semana | | | | | | |
-| **Todos** | | | | | | |
-
-*Escribe 2–3 líneas: ¿qué tienda tiene la mediana más alta? ¿Cuánto se separan las medianas de laborable y fin de semana? ¿Qué medida es más estable frente a los días atípicos: media o mediana?*
-
+| Laborable | 80 | 1,583.09 | 1,573.50 | 242.69 | 1,025 | 2,534 |
+| Fin de semana | 40 | 2,438.83 | 2,470.50 | 473.28 | 320 | 3,781 |
+| **Todos** | 120 | 1,868.33 | 1,731.50 | 525.93 | 320 | 3,781 |
+ 
+**Samborondón** tiene la mediana más alta (USD 1,858), USD 376 más que El Batán. Las medianas de laborable y fin de semana se separan USD 897. La mediana es más estable que la media frente a los días atípicos.
+ 
 ## 3. Gráfico de puntos
 
 *Incluye los dos gráficos: puntos por tienda (con la mediana marcada) y puntos coloreados por tipo de día. Para cada uno, 2–3 líneas: qué se ve de un vistazo, dónde se concentran los puntos y qué valores se separan del resto.*
