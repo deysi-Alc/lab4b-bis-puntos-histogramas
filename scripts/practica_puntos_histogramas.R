@@ -30,6 +30,7 @@ guardar <- function(p, nombre, width = 7, height = 4.2) {
 # TODO 1: carga data/ventas_express.csv en `ventas` e inspecciona la estructura
 #         Pista: read.csv("data/ventas_express.csv"); str(ventas); head(ventas)
 # ---------------------------------------------------------------------------
+ventas <- read.csv("data/ventas_express.csv")
 
 # ---------------------------------------------------------------------------
 # TODO 2: tablas resumen por tienda y por tipo_dia
@@ -37,23 +38,26 @@ guardar <- function(p, nombre, width = 7, height = 4.2) {
 #         Verifica: 120 registros; 30 por tienda; 80 laborables + 40 de fin de semana.
 #         Pista: group_by(...) |> summarise(n = n(), media = mean(ventas), ...)
 # ---------------------------------------------------------------------------
-columnas = ["count", "mean", "median", "std", "min", "max"]
-print(ventas["ventas"].describe().round(1).to_frame().T)
+ventas <- read.csv("data/ventas_express.csv")
+resumir <- function(d) {
+  summarize(d, n = n(), media = mean(ventas), mediana = median(ventas),
+            desv = sd(ventas), minimo = min(ventas), maximo = max(ventas))
+}
 
-resumen = (ventas.groupby("tienda")["ventas"].agg(columnas)
-           .sort_values("median", ascending=False))
-resumen_tipo = ventas.groupby("tipo_dia")["ventas"].agg(columnas)
-print(resumen.round(1))
-print(resumen_tipo.round(1))
 
 # ---------------------------------------------------------------------------
 # TODO 3: ordena las tiendas por mediana descendente y conviértelas en factor.
 #         Pista: levels = resumen_tienda$tienda (después de arrange(desc(mediana)))
 #         Convierte tipo_dia en factor con niveles c("Laborable", "Fin de semana").
 # ---------------------------------------------------------------------------
-assert len(ventas) == 120
-assert (ventas["tienda"].value_counts() == 30).all()
-assert ventas["tipo_dia"].value_counts().to_dict() == {"Laborable": 80, "Fin de semana": 40}
+resumen_tienda <- ventas |> group_by(tienda) |> resumir() |> arrange(desc(mediana))
+resumen_tipo <- ventas |> group_by(tipo_dia) |> resumir()
+print(resumen_tienda)
+print(resumen_tipo)
+
+ventas <- ventas |> mutate(
+  tienda = factor(tienda, levels = resumen_tienda$tienda),
+  tipo_dia = factor(tipo_dia, levels = c("Laborable", "Fin de semana")))
 
 # ---------------------------------------------------------------------------
 # TODO 4: gráfico de puntos por tienda
@@ -64,29 +68,26 @@ assert ventas["tipo_dia"].value_counts().to_dict() == {"Laborable": 80, "Fin de 
 #         - coord_cartesian(ylim = c(0, 4000)) + theme_minimal()
 #         - Guardar "puntos_ventas_tienda".
 # ---------------------------------------------------------------------------
-orden = resumen.index.tolist()
-posicion = {tienda: i for i, tienda in enumerate(orden)}
-x = ventas["tienda"].map(posicion).to_numpy(dtype=float)
-rng = np.random.default_rng(7)  # jitter reproducible
-jitter = rng.uniform(-0.16, 0.16, size=len(ventas))
+colores <- c("Laborable" = "#2B24AD", "Fin de semana" = "#3DD12E")
+jitter_fijo <- position_jitter(width = 0.16, height = 0, seed = 7)
+mediana_linea <- stat_summary(aes(group = tienda), fun = median, fun.min = median,
+                              fun.max = median, geom = "errorbar", width = 0.5,
+                              linewidth = 1.2, color = "#872116")
+ejes <- labs(x = "Tienda", y = "Ventas Diarias (USD)")
 
-def formato_puntos(ax, titulo):
-    ax.set_xticks(range(len(orden)))
-    ax.set_xticklabels(orden)
-    ax.set_ylim(0, 4000)
-    ax.set_title(titulo)
-    ax.set_xlabel("Tienda")
-    ax.set_ylabel("Ventas Diarias (USD)")
+p <- ggplot(ventas, aes(tienda, ventas)) +
+  geom_point(position = jitter_fijo, alpha = 0.65, size = 2, color = "#2B24AD") +
+  mediana_linea + ejes +
+  labs(title = "Ventas diarias por tienda", subtitle = "Línea roja: mediana") +
+  coord_cartesian(ylim = c(0, 4000)) + theme_minimal()
+guardar(p, "puntos_ventas_tienda")
 
-fig, ax = plt.subplots(figsize=(7, 4))
-ax.scatter(x + jitter, ventas["ventas"], s=30, color=AZUL, alpha=0.65, edgecolors="black", linewidths=0.5)
-for tienda, i in posicion.items():
-    ax.hlines(resumen.loc[tienda, "median"], i - 0.25, i + 0.25, color=ROJO, linewidth=3, zorder=3)
-formato_puntos(ax, "Ventas diarias por tienda - piloto express (30 días)")
-ax.legend(handles=[Line2D([], [], color=ROJO, linewidth=3, label="Mediana")])
-fig.savefig(SALIDA / "puntos_ventas_tienda.png", dpi=150, bbox_inches="tight")
-plt.close(fig)
-
+p <- ggplot(ventas, aes(tienda, ventas, color = tipo_dia)) +
+  geom_point(position = jitter_fijo, alpha = 0.65, size = 2) +
+  scale_color_manual(values = colores) + ejes +
+  labs(title = "Ventas diarias por tienda y tipo de día", color = "Tipo de día") +
+  coord_cartesian(ylim = c(0, 4000)) + theme_minimal()
+guardar(p, "puntos_ventas_tipo_dia")
 # ---------------------------------------------------------------------------
 # TODO 5: los mismos puntos, coloreados por tipo_dia
 #         - aes(color = tipo_dia) + scale_color_manual(values = c("Laborable" = AZUL,
@@ -94,47 +95,41 @@ plt.close(fig)
 #         - Leyenda con labs(color = "Tipo de día").
 #         - Guardar "puntos_ventas_tipo_dia".
 # ---------------------------------------------------------------------------
-colores = {"Laborable": AZUL, "Fin de semana": VERDE}
-fig, ax = plt.subplots(figsize=(7, 4))
-for tipo, color in colores.items():
-    m = (ventas["tipo_dia"] == tipo).to_numpy()
-    ax.scatter((x + jitter)[m], ventas.loc[m, "ventas"], s=30, color=color, alpha=0.65,
-               edgecolors="black", linewidths=0.5, label=tipo)
-formato_puntos(ax, "Ventas diarias por tienda y tipo de día")
-ax.legend(title="Tipo de día")
-fig.savefig(SALIDA / "puntos_ventas_tipo_dia.png", dpi=150, bbox_inches="tight")
-plt.close(fig)
+p <- ggplot(ventas, aes(tienda, ventas, color = tipo_dia)) +
+  geom_point(position = jitter_fijo, alpha = 0.65, size = 2) +
+  scale_color_manual(values = c("Laborable" = "#2B24AD","Fin de semana" = "#3DD12E")) + ejes +
+  labs(title = "Ventas diarias por tienda y tipo de día",color = "Tipo de día") +
+  coord_cartesian(ylim = c(0, 4000)) +
+  theme_minimal()
 
+guardar(p, "puntos_ventas_tipo_dia")
 # ---------------------------------------------------------------------------
 # TODO 6: histogramas de 10 y 40 intervalos
 #         - geom_histogram(bins = b, boundary = limites[1], fill = AZUL, color = "white")
 #         - limites <- range(ventas$ventas) para que todos los gráficos sean comparables.
 #         - coord_cartesian(xlim = c(0, 4000)).
 #         - Guardar "hist_bins10" y "hist_bins40".
-# ---------------------------------------------------------------------------
-# ---------------------------------------------------------------------------
 # TODO 7: histograma elegido (20 intervalos) con media y mediana
 #         - geom_vline(xintercept = media, color = ORO) y otra discontinua para la mediana.
 #         - subtitle que explique qué línea es cuál.
 #         - Guardar "hist_bins20".
 # ---------------------------------------------------------------------------
-valores = ventas["ventas"]
-limites = (valores.min(), valores.max())
-media, mediana = valores.mean(), valores.median()
+limites <- range(ventas$ventas)
+cortes <- function(b) seq(limites[1], limites[2], length.out = b + 1)
+media <- mean(ventas$ventas)
+mediana <- median(ventas$ventas)
 
-for bins in (10, 20, 40):
-    fig, ax = plt.subplots(figsize=(7, 4))
-    ax.hist(valores, bins=bins, range=limites, color=AZUL, edgecolor="white")
-    ax.axvline(media, color=ROJO, linestyle="dashdot", label=f"Media: {media:,.0f} USD")
-    ax.axvline(mediana, color="green", linestyle="dashed", label=f"Mediana: {mediana:,.0f} USD")
-    ax.legend()
-    ax.set_title(f"Distribución de ventas diarias - {bins} bins")
-    ax.set_xlabel("Ventas Diarias (USD)")
-    ax.set_ylabel("Días")
-    ax.set_xlim(0, 4000)
-    fig.savefig(SALIDA / f"hist_bins{bins}.png", dpi=150, bbox_inches="tight")
-    plt.close(fig)
-    print(bins, "bins:", np.histogram(valores, bins=bins, range=limites)[0].tolist())
+for (b in c(10, 20, 40)) {
+  p <- ggplot(ventas, aes(x = ventas)) +
+    geom_histogram(breaks = cortes(b), closed = "left", fill = "#98CC72", color = "white") +
+    geom_vline(xintercept = media, color = "#C71D0E", linewidth = 1) +
+    geom_vline(xintercept = mediana, color = "black", linetype = "dashed", linewidth = 1) +
+    labs(title = paste("Distribución de ventas diarias (bins =", b, ")"),
+         subtitle = sprintf("Roja: media (USD %.0f) · discontinua: mediana (USD %.0f)", media, mediana),
+         x = "Ventas Diarias (USD)", y = "Días") +
+    coord_cartesian(xlim = c(0, 4000)) + theme_minimal()
+    guardar(p, paste0("hist_bins", b))
+}
 
 # ---------------------------------------------------------------------------
 # TODO 8: histograma por tipo de día (dos paneles)
@@ -143,29 +138,17 @@ for bins in (10, 20, 40):
 #         - geom_vline con la mediana de cada grupo (data = medianas por tipo).
 #         - coord_cartesian(xlim = c(0, 4000), ylim = c(0, 30)).
 #         - Guardar "hist_por_tipo_dia" (width = 9.2, height = 4).
-# ---------------------------------------------------------------------------
-fig, axes = plt.subplots(1, 2, figsize=(9, 4), sharex=True, sharey=True)
-for ax, (grupo, color) in zip(axes, colores.items()):
-    datos = ventas.loc[ventas["tipo_dia"] == grupo, "ventas"]
-    ax.hist(datos, bins=20, range=limites, color=color, edgecolor="white")
-    ax.axvline(datos.mean(), color=ROJO, linestyle="dashdot", label=f"Media: {datos.mean():,.0f} USD")
-    ax.axvline(datos.median(), color="black", linestyle="dashed", label=f"Mediana: {datos.median():,.0f} USD")
-    ax.legend(fontsize=8)
-    ax.set_title(f"{grupo} (n={len(datos)})")
-    ax.set_xlabel("Ventas Diarias (USD)")
-axes[0].set_ylabel("Días")
-axes[0].set_xlim(0, 4000)
-fig.suptitle("Ventas diarias por tipo de día (20 bins)", fontsize=12)
-fig.savefig(SALIDA / "hist_por_tipo_dia.png", dpi=150, bbox_inches="tight")
-plt.close(fig)
+# ------------------------------------------------------------------mediana_tipo <- ventas |> group_by(tipo_dia) |> summarize(mediana = median(ventas))
+p <- ggplot(ventas, aes(x = ventas, fill = tipo_dia)) +
+  geom_histogram(breaks = cortes(20), closed = "left", color = "white", show.legend = FALSE) +
+  geom_vline(data = mediana_tipo, aes(xintercept = mediana), linetype = "dashed", linewidth = 0.8) +
+  scale_fill_manual(values = colores) +
+  facet_wrap(~tipo_dia, ncol = 2) +
+  labs(title = "Distribución de ventas por tipo de día",
+       subtitle = "Línea discontinua: mediana", x = "Ventas Diarias (USD)", y = "Días") +
+  coord_cartesian(xlim = c(0, 4000)) + theme_minimal()
+guardar(p, "hist_por_tipo_dia", width = 9)
 
-
-detalle = ["fecha", "dia_semana", "tienda", "tipo_dia", "ventas", "clientes"]
-for tipo, d in ventas.groupby("tipo_dia"):
-    q1, q3 = d["ventas"].quantile([0.25, 0.75])
-    inf, sup = q1 - 1.5 * (q3 - q1), q3 + 1.5 * (q3 - q1)
-    print(tipo, "límites:", inf, sup)
-    print(d.loc[(d["ventas"] < inf) | (d["ventas"] > sup), detalle])
 
 # ---------------------------------------------------------------------------
 # TODO 9: verificación final
